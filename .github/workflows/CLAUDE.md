@@ -3,19 +3,24 @@
 
 ## Purpose
 
-CI/CD automation for the devcontainer template.
+CI/CD of the website. Pull requests go to `develop`; `main` only receives the
+promotion of `develop` (kodflow/post-commit, version 2, `.github/flow-policy.json`).
 
 ## Workflows
 
 | File | Description |
 |------|-------------|
+| `quick.yml` | Pull request to `develop`, when marked ready: the address scan; summary `ci-develop` |
+| `ci.yml` | Promotion pull request to `main`: address scan, image built without publishing when `.github/select` says so; summary `ci-main` |
+| `pages.yml` | Put the site online: push to `main` touching `site/**` or itself, or dispatch |
+| `post-commit.yml` | History gate, rules in kodflow/post-commit |
 | `docker-images.yml` | Build and push devcontainer images |
 | `release.yml` | Create GitHub Release with claude-assets.tar.gz |
 | `private-addresses.yml` | Fail if any tracked file holds an RFC 1918 address (`.github/scripts/check-private-addresses.sh`, no allowlist) |
 
 ## docker-images.yml
 
-- **Trigger**: Push to main, PRs, daily schedule (4AM UTC)
+- **Trigger**: Push to main, call from `ci.yml` (build only), daily schedule (4AM UTC), dispatch
 - **Registry**: ghcr.io
 - **Tags**: latest, commit SHA
 - **Platforms**: linux/amd64, linux/arm64
@@ -23,7 +28,7 @@ CI/CD automation for the devcontainer template.
 
 ## release.yml
 
-- **Trigger**: Push to main, workflow_dispatch
+- **Trigger**: Push to main, workflow_dispatch. Always skipped here: its guard names the template repository
 - **Action**: Generates `claude-assets.tar.gz` and creates a GitHub Release
 - **Tag format**: `vYYYY.MM.DD-<sha7>`
 - **Latest**: Always marks as latest release (used by `install.sh`)
