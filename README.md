@@ -45,7 +45,7 @@ docs/
 
 ## Deploy
 
-Push to `main` triggers automatic build and deploy via GitHub Actions.
+Pull requests go to `develop`. The promotion of `develop` to `main` triggers the deploy via GitHub Actions; nothing is deployed from `develop`.
 
 ## License
 
