@@ -1,7 +1,7 @@
 # Pull requests to develop. It starts when one is marked ready, never on a push:
 # https://github.com/kodflow/post-commit/blob/main/flow/README.md
 #
-# The image is built once, at the promotion (ci.yml).
+# The image is built once, at the promotion (ci.yml): here its files are only read.
 name: quick
 
 on:
@@ -17,18 +17,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # On a draft only the summary runs, and it is red.
+  select:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.select.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: select
+        uses: kodflow/post-commit/select@bf1002773f229234bf6e63c816f8c1106b1b2356 # 2026-12-29
+        with:
+          table: .github/select
+
+  image-lint:
+    needs: [select]
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'image') }}
+    uses: ./.github/workflows/image-lint.yml
+
   private-addresses:
-    # On a draft only the summary runs, and it is red.
     if: ${{ !github.event.pull_request.draft }}
     uses: ./.github/workflows/private-addresses.yml
 
   ci-develop:
     if: always()
-    needs: [private-addresses]
+    needs: [select, private-addresses, image-lint]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: every job succeeded
+      # The image's jobs may be skipped only when the selection left it out.
+      - name: every job that was due succeeded
         env:
           NEEDS: ${{ toJSON(needs) }}
-        run: jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$NEEDS"
+          DUE: ${{ needs.select.outputs.jobs }}
+        run: |
+          jq -e --argjson due "${DUE:-null}" '
+            length > 0 and ($due | type) == "array" and (to_entries | all(
+              .value.result == "success"
+              or (.key == "image-lint" and .value.result == "skipped" and ($due | index("image") | not))))
+          ' <<< "$NEEDS"

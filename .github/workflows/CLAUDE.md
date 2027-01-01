@@ -10,8 +10,9 @@ promotion of `develop` (kodflow/post-commit, version 2, `.github/flow-policy.jso
 
 | File | Description |
 |------|-------------|
-| `quick.yml` | Pull request to `develop`, when marked ready: the address scan; summary `ci-develop` |
-| `ci.yml` | Promotion pull request to `main`: address scan, image built without publishing when `.github/select` says so; summary `ci-main` |
+| `quick.yml` | Pull request to `develop`, when marked ready: the address scan, and `image-lint.yml` when the image changed; summary `ci-develop` |
+| `ci.yml` | Promotion pull request to `main`: address scan, `image-lint.yml`, image built without publishing when `.github/select` says so; summary `ci-main` |
+| `image-lint.yml` | hadolint, COPY sources, shell and JSON of `.devcontainer/images` (`.github/scripts/check-image.sh`) |
 | `pages.yml` | Put the site online: push to `main` touching `site/**` or itself, or dispatch |
 | `post-commit.yml` | History gate, rules in kodflow/post-commit |
 | `docker-images.yml` | Build and push devcontainer images |

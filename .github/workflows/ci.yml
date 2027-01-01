@@ -45,6 +45,11 @@ jobs:
         with:
           table: .github/select
 
+  image-lint:
+    needs: [select]
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'image') }}
+    uses: ./.github/workflows/image-lint.yml
+
   private-addresses:
     needs: [promotion]
     uses: ./.github/workflows/private-addresses.yml
@@ -61,11 +66,11 @@ jobs:
 
   ci-main:
     if: always()
-    needs: [promotion, select, private-addresses, image]
+    needs: [promotion, select, private-addresses, image-lint, image]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # The image may be skipped only when the selection left it out.
+      # The image's jobs may be skipped only when the selection left it out.
       - name: every job that was due succeeded
         env:
           NEEDS: ${{ toJSON(needs) }}
@@ -74,5 +79,5 @@ jobs:
           jq -e --argjson due "${DUE:-null}" '
             length > 0 and ($due | type) == "array" and (to_entries | all(
               .value.result == "success"
-              or (.key == "image" and .value.result == "skipped" and ($due | index("image") | not))))
+              or ((.key == "image" or .key == "image-lint") and .value.result == "skipped" and ($due | index("image") | not))))
           ' <<< "$NEEDS"
