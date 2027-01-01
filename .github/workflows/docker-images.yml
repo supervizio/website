@@ -6,11 +6,8 @@ on:
     paths:
       - '.devcontainer/images/**'
       - '.github/workflows/docker-images.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - '.devcontainer/images/**'
-      - '.github/workflows/docker-images.yml'
+  # ci.yml calls it on a promotion: it builds there and publishes nothing.
+  workflow_call:
   schedule:
     # Daily build at 4:00 AM UTC
     - cron: '0 4 * * *'

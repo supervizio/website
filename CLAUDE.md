@@ -46,7 +46,7 @@ Commercial static website for Supervizio — a SaaS platform for real-time infra
 1. **Local dev**: `npm run dev` — live-reload server at http://localhost:3000
 2. **New page**: Create `.html` in `site/`, add links in nav/footer
 3. **Style changes**: Edit `site/css/style.css`
-4. **Deploy**: Push to `main` → GitHub Actions → GitHub Pages
+4. **Deploy**: pull request to `develop`, then its promotion to `main` → `pages.yml` → GitHub Pages. Never from `develop`
 
 ## Key Principles
 
